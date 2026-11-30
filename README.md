@@ -8,6 +8,11 @@ API REST em Flask para extração de links de download de vídeos utilizando **y
 - `/api/info` — Extrai metadados do vídeo (título, duração, thumbnail, formatos)
 - `/api/download` — Retorna URL direta de download do vídeo (sem baixar o arquivo)
 
+As URLs aceitas são limitadas às plataformas suportadas (YouTube, Vimeo,
+Dailymotion, Twitch, Facebook, Instagram, TikTok e X). O endpoint de download
+gera links apenas para formatos únicos que já incluem áudio e vídeo; formatos
+separados ou inexistentes são rejeitados em vez de devolver um link incorreto.
+
 ## Estrutura
 
 ```

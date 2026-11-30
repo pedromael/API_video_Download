@@ -49,10 +49,13 @@ def health():
 @api_bp.route("/api/info", methods=["POST"])
 def video_info():
     data = request.get_json(silent=True)
-    if not data:
+    if not isinstance(data, dict):
         return jsonify({"success": False, "error": "Corpo da requisição inválido."}), 400
 
-    url = data.get("url", "").strip()
+    url = data.get("url")
+    if not isinstance(url, str):
+        return jsonify({"success": False, "error": "URL é obrigatória."}), 400
+    url = url.strip()
     is_valid, error_msg = validate_url(url)
     if not is_valid:
         return jsonify({"success": False, "error": error_msg}), 400
@@ -71,11 +74,18 @@ def video_info():
 @api_bp.route("/api/download", methods=["POST"])
 def video_download():
     data = request.get_json(silent=True)
-    if not data:
+    if not isinstance(data, dict):
         return jsonify({"success": False, "error": "Corpo da requisição inválido."}), 400
 
-    url = data.get("url", "").strip()
-    format_id = data.get("format_id", "").strip()
+    url = data.get("url")
+    format_id = data.get("format_id")
+    if not isinstance(url, str):
+        return jsonify({"success": False, "error": "URL é obrigatória."}), 400
+    if not isinstance(format_id, str):
+        return jsonify({"success": False, "error": "format_id é obrigatório."}), 400
+
+    url = url.strip()
+    format_id = format_id.strip()
 
     is_valid, error_msg = validate_url(url)
     if not is_valid:
@@ -89,7 +99,7 @@ def video_download():
     try:
         info = extract_info(url, timeout=timeout)
         response = build_download_response(info, format_id)
-        return jsonify(response), 200
+        return jsonify(response), 200 if response["success"] else 422
     except Exception as exc:
         logger.exception("Erro ao processar /api/download para URL: %s", url)
         return _handle_extract_error(exc)

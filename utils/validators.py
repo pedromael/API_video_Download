@@ -1,18 +1,22 @@
-import re
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
-URL_PATTERN = re.compile(
-    r"^https?://"
-    r"(www\.)?"
-    r"(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|"
-    r"twitch\.tv|facebook\.com|instagram\.com|tiktok\.com|x\.com|twitter\.com"
-    r")",
-    re.IGNORECASE,
+SUPPORTED_DOMAINS = (
+    "youtube.com",
+    "youtu.be",
+    "vimeo.com",
+    "dailymotion.com",
+    "twitch.tv",
+    "facebook.com",
+    "fb.watch",
+    "instagram.com",
+    "tiktok.com",
+    "x.com",
+    "twitter.com",
 )
 
 
 def validate_url(url: str) -> tuple[bool, str | None]:
-    if not url or not url.strip():
+    if not isinstance(url, str) or not url.strip():
         return False, "URL é obrigatória."
 
     url = url.strip()
@@ -20,15 +24,33 @@ def validate_url(url: str) -> tuple[bool, str | None]:
     if len(url) > 2048:
         return False, "URL muito longa."
 
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        return False, "URL deve utilizar http ou https."
-
-    if not parsed.netloc:
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").rstrip(".").lower()
+        port = parsed.port
+    except ValueError:
         return False, "URL inválida."
 
-    # if not URL_PATTERN.match(url):
-    #     return False, "URL não é de uma plataforma suportada."
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        return False, "URL deve utilizar http ou https."
+
+    if (
+        not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return False, "URL inválida."
+
+    expected_port = 443 if scheme == "https" else 80
+    if port is not None and port != expected_port:
+        return False, "A URL deve utilizar a porta padrão da plataforma."
+
+    if not any(
+        hostname == domain or hostname.endswith(f".{domain}")
+        for domain in SUPPORTED_DOMAINS
+    ):
+        return False, "URL pertence a uma plataforma não suportada."
 
     return True, None
 

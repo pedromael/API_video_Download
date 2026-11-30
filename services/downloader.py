@@ -83,32 +83,32 @@ def build_info_response(info: dict[str, Any]) -> dict[str, Any]:
 def build_download_response(
     info: dict[str, Any], requested_format_id: str
 ) -> dict[str, Any]:
+    if "+" in requested_format_id:
+        return {
+            "success": False,
+            "error": "A API só gera links diretos para formatos únicos com áudio e vídeo.",
+        }
+
     formats = info.get("formats", [])
-    selected = None
-
-    for f in formats:
-        if f.get("format_id") == requested_format_id:
-            selected = f
-            break
-
-    download_url = info.get("url") or (
-        selected.get("url") if selected else None
+    selected = next(
+        (f for f in formats if f.get("format_id") == requested_format_id),
+        None,
     )
+    if not selected or not selected.get("url"):
+        return {
+            "success": False,
+            "error": "O formato selecionado não tem um link direto disponível.",
+        }
 
-    if not download_url:
-        format_ids = requested_format_id.split("+")
-        urls = []
-        for fid in format_ids:
-            for f in formats:
-                if f.get("format_id") == fid and f.get("url"):
-                    urls.append(f["url"])
-                    break
-        if urls:
-            download_url = urls[0]
+    if selected.get("vcodec") == "none" or selected.get("acodec") == "none":
+        return {
+            "success": False,
+            "error": "O formato selecionado não contém áudio e vídeo.",
+        }
 
     return {
         "success": True,
-        "download_url": download_url,
+        "download_url": selected["url"],
         "expires": "N/A",
-        "format_id": requested_format_id,
+        "format_id": selected["format_id"],
     }
