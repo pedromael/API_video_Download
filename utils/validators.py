@@ -1,18 +1,32 @@
+import ipaddress
+import socket
 from urllib.parse import urlsplit
 
-SUPPORTED_DOMAINS = (
-    "youtube.com",
-    "youtu.be",
-    "vimeo.com",
-    "dailymotion.com",
-    "twitch.tv",
-    "facebook.com",
-    "fb.watch",
-    "instagram.com",
-    "tiktok.com",
-    "x.com",
-    "twitter.com",
-)
+
+def _resolves_to_public_addresses(hostname: str, port: int | None) -> bool:
+    try:
+        address = ipaddress.ip_address(hostname)
+        return address.is_global
+    except ValueError:
+        pass
+
+    try:
+        results = socket.getaddrinfo(
+            hostname,
+            port or 443,
+            type=socket.SOCK_STREAM,
+        )
+    except OSError:
+        return False
+
+    addresses = set()
+    for result in results:
+        try:
+            addresses.add(ipaddress.ip_address(result[4][0]))
+        except ValueError:
+            return False
+
+    return bool(addresses) and all(address.is_global for address in addresses)
 
 
 def validate_url(url: str) -> tuple[bool, str | None]:
@@ -42,15 +56,8 @@ def validate_url(url: str) -> tuple[bool, str | None]:
     ):
         return False, "URL inválida."
 
-    expected_port = 443 if scheme == "https" else 80
-    if port is not None and port != expected_port:
-        return False, "A URL deve utilizar a porta padrão da plataforma."
-
-    if not any(
-        hostname == domain or hostname.endswith(f".{domain}")
-        for domain in SUPPORTED_DOMAINS
-    ):
-        return False, "URL pertence a uma plataforma não suportada."
+    if not _resolves_to_public_addresses(hostname, port):
+        return False, "O domínio não resolve para endereços públicos válidos."
 
     return True, None
 
