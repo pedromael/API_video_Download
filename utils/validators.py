@@ -1,18 +1,36 @@
-import re
-from urllib.parse import urlparse
+import ipaddress
+import socket
+from urllib.parse import urlsplit
 
-URL_PATTERN = re.compile(
-    r"^https?://"
-    r"(www\.)?"
-    r"(youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|"
-    r"twitch\.tv|facebook\.com|instagram\.com|tiktok\.com|x\.com|twitter\.com"
-    r")",
-    re.IGNORECASE,
-)
+
+def _resolves_to_public_addresses(hostname: str, port: int | None) -> bool:
+    try:
+        address = ipaddress.ip_address(hostname)
+        return address.is_global
+    except ValueError:
+        pass
+
+    try:
+        results = socket.getaddrinfo(
+            hostname,
+            port or 443,
+            type=socket.SOCK_STREAM,
+        )
+    except OSError:
+        return False
+
+    addresses = set()
+    for result in results:
+        try:
+            addresses.add(ipaddress.ip_address(result[4][0]))
+        except ValueError:
+            return False
+
+    return bool(addresses) and all(address.is_global for address in addresses)
 
 
 def validate_url(url: str) -> tuple[bool, str | None]:
-    if not url or not url.strip():
+    if not isinstance(url, str) or not url.strip():
         return False, "URL é obrigatória."
 
     url = url.strip()
@@ -20,15 +38,26 @@ def validate_url(url: str) -> tuple[bool, str | None]:
     if len(url) > 2048:
         return False, "URL muito longa."
 
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        return False, "URL deve utilizar http ou https."
-
-    if not parsed.netloc:
+    try:
+        parsed = urlsplit(url)
+        hostname = (parsed.hostname or "").rstrip(".").lower()
+        port = parsed.port
+    except ValueError:
         return False, "URL inválida."
 
-    # if not URL_PATTERN.match(url):
-    #     return False, "URL não é de uma plataforma suportada."
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        return False, "URL deve utilizar http ou https."
+
+    if (
+        not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return False, "URL inválida."
+
+    if not _resolves_to_public_addresses(hostname, port):
+        return False, "O domínio não resolve para endereços públicos válidos."
 
     return True, None
 
