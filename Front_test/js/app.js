@@ -196,10 +196,9 @@
     }
 
     function buildFormatsTable(data) {
-        const allFormats = data.formats || [];
-        const videoFormats = data.video_formats || [];
-        const audioFormats = data.audio_formats || [];
-
+        const allFormats = (data.formats || []).filter(
+            (format) => format.downloadable === true
+        );
         const formats = [];
 
         const seen = new Set();
@@ -233,7 +232,7 @@
         if (formats.length === 0) {
             return `<div class="empty-state">
                 <i class="bi bi-inbox"></i>
-                <p>Nenhum formato disponível.</p>
+                <p>Nenhum formato com link direto de áudio e vídeo disponível.</p>
             </div>`;
         }
 

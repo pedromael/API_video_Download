@@ -26,6 +26,24 @@ def extract_info(url: str, timeout: int = 30) -> dict[str, Any]:
         return info
 
 
+def _has_audio_and_video(format_info: dict) -> bool:
+    return all(
+        format_info.get(codec) not in (None, "", "none")
+        for codec in ("vcodec", "acodec")
+    )
+
+
+def _is_downloadable_format(format_info: dict) -> bool:
+    format_id = format_info.get("format_id")
+    return (
+        isinstance(format_id, str)
+        and bool(format_id)
+        and "+" not in format_id
+        and bool(format_info.get("url"))
+        and _has_audio_and_video(format_info)
+    )
+
+
 def _format_formats(formats: list[dict]) -> list[dict]:
     seen = set()
     result = []
@@ -46,6 +64,7 @@ def _format_formats(formats: list[dict]) -> list[dict]:
             "fps": f.get("fps"),
             "tbr": f.get("tbr"),
             "abr": f.get("abr"),
+            "downloadable": _is_downloadable_format(f),
         }
         result.append(entry)
     return result
@@ -73,6 +92,8 @@ def build_info_response(info: dict[str, Any]) -> dict[str, Any]:
         "thumbnail": info.get("thumbnail"),
         "uploader": info.get("uploader"),
         "channel": info.get("channel") or info.get("uploader"),
+        "view_count": info.get("view_count"),
+        "upload_date": info.get("upload_date"),
         "resolution": f"{info.get('width', '?')}x{info.get('height', '?')}",
         "formats": _format_formats(formats),
         "video_formats": _format_formats(video_formats),
@@ -100,7 +121,7 @@ def build_download_response(
             "error": "O formato selecionado não tem um link direto disponível.",
         }
 
-    if selected.get("vcodec") == "none" or selected.get("acodec") == "none":
+    if not _has_audio_and_video(selected):
         return {
             "success": False,
             "error": "O formato selecionado não contém áudio e vídeo.",

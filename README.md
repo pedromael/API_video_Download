@@ -91,19 +91,23 @@ Resposta:
   "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
   "uploader": "Rick Astley",
   "channel": "Rick Astley",
+  "view_count": 1500000000,
+  "upload_date": "20091025",
   "resolution": "1920x1080",
-  "formats": [...],
+  "formats": [{ "format_id": "18", "downloadable": true }, ...],
   "video_formats": [...],
   "audio_formats": [...]
 }
 ```
+
+Use apenas formatos com `downloadable: true` para solicitar links diretos.
 
 ### POST /api/download
 
 ```bash
 curl -X POST http://localhost:5000/api/download \
   -H "Content-Type: application/json" \
-  -d '{"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "format_id": "137+140"}'
+  -d '{"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "format_id": "18"}'
 ```
 
 Resposta:
@@ -112,7 +116,7 @@ Resposta:
   "success": true,
   "download_url": "https://rr4---sn-...googlevideo.com/...",
   "expires": "N/A",
-  "format_id": "137+140"
+  "format_id": "18"
 }
 ```
 
@@ -133,7 +137,11 @@ Importe a collection diretamente pela Swagger UI (`/apidocs`) ou crie requisiç�
 |--------|-----|------|
 | GET | `http://localhost:5000/api/health` | — |
 | POST | `http://localhost:5000/api/info` | `{ "url": "..." }` |
-| POST | `http://localhost:5000/api/download` | `{ "url": "...", "format_id": "137+140" }` |
+| POST | `http://localhost:5000/api/download` | `{ "url": "...", "format_id": "18" }` |
+
+O `Front_test` usa por padrão o host atual na porta `5000` (ou `localhost`
+quando aberto como arquivo). Para outro endereço de API, defina
+`window.API_BASE_URL` antes de carregar `Front_test/js/config.js`.
 
 ## Variáveis de Ambiente
 
