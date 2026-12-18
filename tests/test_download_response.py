@@ -7,7 +7,44 @@ from unittest.mock import Mock, patch
 fake_yt_dlp = ModuleType("yt_dlp")
 fake_yt_dlp.YoutubeDL = Mock()
 with patch.dict(sys.modules, {"yt_dlp": fake_yt_dlp}):
-    from services.downloader import build_download_response
+    from services.downloader import build_download_response, build_info_response
+
+
+class BuildInfoResponseTests(unittest.TestCase):
+    def test_includes_frontend_metadata_and_downloadable_format_status(self):
+        response = build_info_response(
+            {
+                "title": "Video",
+                "view_count": 1234,
+                "upload_date": "20261218",
+                "formats": [
+                    {
+                        "format_id": "18",
+                        "url": "https://cdn.example/video.mp4",
+                        "vcodec": "avc1",
+                        "acodec": "mp4a",
+                    },
+                    {
+                        "format_id": "137",
+                        "url": "https://cdn.example/video-only.mp4",
+                        "vcodec": "avc1",
+                        "acodec": "none",
+                    },
+                    {
+                        "format_id": "22",
+                        "vcodec": "avc1",
+                        "acodec": "mp4a",
+                    },
+                ],
+            }
+        )
+
+        self.assertEqual(response["view_count"], 1234)
+        self.assertEqual(response["upload_date"], "20261218")
+        self.assertEqual(
+            [format_info["downloadable"] for format_info in response["formats"]],
+            [True, False, False],
+        )
 
 
 class BuildDownloadResponseTests(unittest.TestCase):
